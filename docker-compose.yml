@@ -1,0 +1,31 @@
+services:
+  pulsr:
+    build: .
+    image: pulsr:latest
+    container_name: pulsr
+    restart: unless-stopped
+    expose:
+      - "8080"
+    volumes:
+      - pulsr-data:/app/data
+    environment:
+      - ARTICLE_LIMIT_MAX=${ARTICLE_LIMIT_MAX:-100}
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pulsr.rule=Host(`pulsr.bot.pws.internal`)"
+      - "traefik.http.services.pulsr.loadbalancer.server.port=8080"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  pulsr-data:
+
+networks:
+  proxy:
+    external: true
